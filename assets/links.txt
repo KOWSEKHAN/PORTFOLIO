@@ -1,0 +1,51 @@
+stock_market_analysis:
+
+youtube - placeholder for now
+
+live - https://elcotedu-my.sharepoint.com/:u:/g/personal/s0872358_edu_elcot_in/IQCIgl48Lxk4SKTw6HtffL5iARal0TxgQap5YzZCNTN1TLQ?e=4Z9tSj
+
+GitHub - https://github.com/KOWSEKHAN/stock_market_analysis.git
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+python-code-visualizer: 
+
+youtube - placeholder for now
+
+live - https://pythoncodevisualizer.streamlit.app/
+
+Git -  https://github.com/KOWSEKHAN/python-code-visualizer
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+predictive-fleet-maintenance-platform:
+
+youtube - placeholder for now
+
+live - https://predictive-fleet-maintenance-platfo.vercel.app/
+
+GitHub - https://github.com/KOWSEKHAN/predictive-fleet-maintenance-platform
+
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+mentor_connect:
+
+youtube - placeholder for now
+
+live - https://mentor-connect-iota-flax.vercel.app/
+
+GitHub - https://github.com/KOWSEKHAN/mentor_connect
+
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+GitHub : https://github.com/KOWSEKHAN
+
+linkedin : www.linkedin.com/in/kowsekhan-k-r-
+
+youtube : placeholder for now
+
+email : kowshikkr5@gmail.com
+
+
+
+
