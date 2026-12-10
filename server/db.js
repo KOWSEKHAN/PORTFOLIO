@@ -11,9 +11,19 @@ import {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
-const DATA_DIR = path.join(ROOT_DIR, 'data');
-const DB_FILE = path.join(DATA_DIR, 'portfolio-db.json');
-const UPLOAD_DIR = path.join(ROOT_DIR, 'public', 'assets', 'uploads');
+const SEED_DATA_DIR = path.join(ROOT_DIR, 'data');
+const SEED_DB_FILE = path.join(SEED_DATA_DIR, 'portfolio-db.json');
+const SEED_UPLOAD_DIR = path.join(ROOT_DIR, 'public', 'assets', 'uploads');
+
+const CUSTOM_DATA_DIR = process.env.PORTFOLIO_DATA_DIR
+  ? path.resolve(process.env.PORTFOLIO_DATA_DIR)
+  : null;
+
+export const DATA_DIR = CUSTOM_DATA_DIR || SEED_DATA_DIR;
+export const DB_FILE = path.join(DATA_DIR, 'portfolio-db.json');
+export const UPLOAD_DIR = CUSTOM_DATA_DIR
+  ? path.join(CUSTOM_DATA_DIR, 'uploads')
+  : SEED_UPLOAD_DIR;
 
 // Ensure directories exist
 if (!fs.existsSync(DATA_DIR)) {
@@ -21,6 +31,23 @@ if (!fs.existsSync(DATA_DIR)) {
 }
 if (!fs.existsSync(UPLOAD_DIR)) {
   fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+}
+
+// Safe one-time migration into persistent storage (never overwrites existing persistent files)
+if (CUSTOM_DATA_DIR) {
+  if (!fs.existsSync(DB_FILE) && fs.existsSync(SEED_DB_FILE)) {
+    fs.copyFileSync(SEED_DB_FILE, DB_FILE);
+    console.log(`[DB] Seeded persistent database at ${DB_FILE}`);
+  }
+  if (fs.existsSync(SEED_UPLOAD_DIR)) {
+    for (const entry of fs.readdirSync(SEED_UPLOAD_DIR)) {
+      const src = path.join(SEED_UPLOAD_DIR, entry);
+      const dest = path.join(UPLOAD_DIR, entry);
+      if (fs.statSync(src).isFile() && !fs.existsSync(dest)) {
+        fs.copyFileSync(src, dest);
+      }
+    }
+  }
 }
 
 // Default structured strengths cards matching the existing Home page

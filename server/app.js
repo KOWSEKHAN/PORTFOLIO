@@ -37,7 +37,8 @@ import {
   updateSiteSettings,
   recordUploadedMedia,
   getMediaLibrary,
-  deleteMediaAsset
+  deleteMediaAsset,
+  UPLOAD_DIR
 } from './db.js';
 
 import {
@@ -53,13 +54,6 @@ import {
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const ROOT_DIR = path.resolve(__dirname, '..');
-const UPLOAD_DIR = path.join(ROOT_DIR, 'public', 'assets', 'uploads');
-
-// Ensure upload directory exists
-if (!fs.existsSync(UPLOAD_DIR)) {
-  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
-}
 
 const ALLOWED_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.svg', '.gif', '.pdf']);
 const ALLOWED_MIMES = new Set([
@@ -102,6 +96,7 @@ const upload = multer({
 });
 
 const app = express();
+app.set('trust proxy', 1);
 app.disable('x-powered-by');
 
 // Security headers (compatible with Vite assets, React routing, and YouTube nocookie embeds)
