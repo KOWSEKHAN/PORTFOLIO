@@ -19,22 +19,33 @@ export default function ProjectCard({ project }) {
       <div>
         {/* Visual Preview / Media Header */}
         <div className="relative aspect-video w-full overflow-hidden bg-slate-950/80 border-b border-slate-100 dark:border-slate-800">
-          {/* Subtle analytical gradient and grid background */}
-          <div className={`absolute inset-0 bg-gradient-to-br ${project.accentColor} opacity-15 group-hover:opacity-25 transition-opacity`} />
-          <div className="absolute inset-0 bg-grid-pattern opacity-30" />
+          {project.thumbnail ? (
+            <img
+              src={project.thumbnail}
+              alt={`${project.title} preview`}
+              loading="lazy"
+              className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300 motion-reduce:transform-none"
+            />
+          ) : (
+            <>
+              {/* Subtle analytical gradient and grid background */}
+              <div className={`absolute inset-0 bg-gradient-to-br ${project.accentColor} opacity-15 group-hover:opacity-25 transition-opacity`} />
+              <div className="absolute inset-0 bg-grid-pattern opacity-30" />
 
-          {/* Center Graphic Badge */}
-          <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center">
-            <div className="w-12 h-12 rounded-xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center text-white mb-2 shadow-inner group-hover:scale-110 transition-transform">
-              {getCategoryIcon(project.category)}
-            </div>
-            <span className="text-xs font-mono font-medium text-slate-200 uppercase tracking-wider">
-              {project.category}
-            </span>
-            <span className="text-sm font-bold text-white mt-1 max-w-[260px] line-clamp-1">
-              {project.title}
-            </span>
-          </div>
+              {/* Center Graphic Badge */}
+              <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center">
+                <div className="w-12 h-12 rounded-xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center text-white mb-2 shadow-inner group-hover:scale-110 transition-transform">
+                  {getCategoryIcon(project.category)}
+                </div>
+                <span className="text-xs font-mono font-medium text-slate-200 uppercase tracking-wider">
+                  {project.category}
+                </span>
+                <span className="text-sm font-bold text-white mt-1 max-w-[260px] line-clamp-1">
+                  {project.title}
+                </span>
+              </div>
+            </>
+          )}
 
           {/* Category Pill Tag */}
           <div className="absolute top-3 left-3">

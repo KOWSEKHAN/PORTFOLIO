@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Plus,
   Edit3,
@@ -8,21 +8,39 @@ import {
   CheckCircle2,
   AlertTriangle,
   FolderOpen,
-  Layers,
   Eye,
-  EyeOff
+  EyeOff,
+  FileEdit
 } from 'lucide-react';
 import { usePortfolio } from '../../context/PortfolioContext';
 import ProjectEditor from './ProjectEditor';
 
 export default function ProjectManagement() {
-  const { projects, saveProject, removeProject } = usePortfolio();
+  const { projects: publicProjects, fetchAdminList, saveProject, removeProject } = usePortfolio();
+  const [adminProjects, setAdminProjects] = useState(null);
   const [editingProject, setEditingProject] = useState(null);
   const [isCreating, setIsCreating] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [feedback, setFeedback] = useState({ type: '', message: '' });
+
+  const loadProjects = useCallback(async () => {
+    try {
+      const list = await fetchAdminList('/api/admin/projects');
+      if (Array.isArray(list)) {
+        setAdminProjects(list);
+      }
+    } catch {
+      // Fallback to context projects if admin list fails
+    }
+  }, [fetchAdminList]);
+
+  useEffect(() => {
+    loadProjects();
+  }, [loadProjects]);
+
+  const projects = adminProjects ?? publicProjects;
 
   // Handle Edit click
   const handleEdit = (project) => {
@@ -39,6 +57,7 @@ export default function ProjectManagement() {
   // Save handler passed to ProjectEditor
   const handleSaveProject = async (formData, isEdit) => {
     await saveProject(formData, isEdit);
+    await loadProjects();
     setEditingProject(null);
     setIsCreating(false);
     setFeedback({
@@ -54,6 +73,7 @@ export default function ProjectManagement() {
     setIsDeleting(true);
     try {
       await removeProject(deleteTarget.id || deleteTarget.slug);
+      await loadProjects();
       setFeedback({
         type: 'success',
         message: `Project "${deleteTarget.title}" was deleted.`
@@ -169,24 +189,40 @@ export default function ProjectManagement() {
                 </span>
 
                 <div className="flex items-center gap-1.5">
+                  {typeof p.order === 'number' && (
+                    <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+                      #{p.order}
+                    </span>
+                  )}
                   {p.featured && (
                     <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
                       Featured
                     </span>
                   )}
-                  {p.visibility !== false ? (
-                    <span className="px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex items-center gap-1">
-                      <Eye className="w-3 h-3" />
-                      Live
+                  {(p.status === 'draft' || p.visibility === false) ? (
+                    <span className="px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-slate-500/10 text-slate-600 dark:text-slate-400 border border-slate-500/20 flex items-center gap-1">
+                      {p.status === 'draft' ? <FileEdit className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
+                      {p.status === 'draft' ? 'Draft' : 'Hidden'}
                     </span>
                   ) : (
-                    <span className="px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-slate-500/10 text-slate-600 dark:text-slate-400 border border-slate-500/20 flex items-center gap-1">
-                      <EyeOff className="w-3 h-3" />
-                      Hidden
+                    <span className="px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex items-center gap-1">
+                      <Eye className="w-3 h-3" />
+                      Published
                     </span>
                   )}
                 </div>
               </div>
+
+              {p.thumbnail && (
+                <div className="mb-3 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 h-32">
+                  <img
+                    src={p.thumbnail}
+                    alt={p.title}
+                    className="w-full h-full object-cover"
+                    loading="lazy"
+                  />
+                </div>
+              )}
 
               {/* Title & Description */}
               <h3 className="text-lg font-bold text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">

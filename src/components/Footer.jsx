@@ -1,11 +1,13 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Github, Linkedin, Mail, Youtube, ArrowUpRight, ShieldCheck, MapPin } from 'lucide-react';
-import { personalInfo } from '../data/portfolioData';
 import { usePortfolio } from '../context/PortfolioContext';
 
 export default function Footer() {
-  const { openAuthModal } = usePortfolio();
+  const { openAuthModal, personalInfo, siteSettings } = usePortfolio();
+  const initials = siteSettings?.brandInitials || 'KR';
+  const footerNote = siteSettings?.footerNote || `© ${new Date().getFullYear()} ${personalInfo.name}. All verified projects & academic records authentic.`;
+  const footerSubtext = siteSettings?.footerSubtext || 'Data Analyst Portfolio • B.Tech AI & Data Science (KIT)';
 
   return (
     <footer className="border-t border-slate-200 dark:border-slate-800/80 bg-white dark:bg-slate-950/60 mt-20 transition-colors">
@@ -23,14 +25,14 @@ export default function Footer() {
                 aria-label={personalInfo.name}
               >
                 <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-brand-600 to-cyan-400 flex items-center justify-center text-white font-mono font-bold text-xs transition-transform group-hover:scale-105 shadow-sm">
-                  KR
+                  {initials}
                 </div>
                 <span className="font-bold text-lg text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
                   {personalInfo.name}
                 </span>
               </button>
               <span className="text-xs px-2 py-0.5 rounded-full bg-brand-500/10 text-brand-600 dark:text-brand-400 font-medium">
-                Data Analyst
+                {personalInfo.role}
               </span>
             </div>
             
@@ -114,21 +116,33 @@ export default function Footer() {
                 <span>{personalInfo.email}</span>
               </a>
 
-              {/* Graceful YouTube state: handled honestly without fake URLs */}
-              <div className="inline-flex items-center text-xs text-slate-400 dark:text-slate-500 pt-1">
-                <Youtube className="w-4 h-4 mr-2 text-slate-400" />
-                <span>YouTube Channel (In Production)</span>
-              </div>
+              {personalInfo.socials.youtube ? (
+                <a
+                  href={personalInfo.socials.youtube}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center text-sm text-slate-600 dark:text-slate-400 hover:text-brand-600 dark:hover:text-brand-400 transition-colors group"
+                >
+                  <Youtube className="w-4 h-4 mr-2 text-slate-400 group-hover:text-brand-500 transition-colors" />
+                  <span>YouTube Channel</span>
+                  <ArrowUpRight className="w-3.5 h-3.5 ml-1 opacity-70 group-hover:opacity-100" />
+                </a>
+              ) : (
+                <div className="inline-flex items-center text-xs text-slate-400 dark:text-slate-500 pt-1">
+                  <Youtube className="w-4 h-4 mr-2 text-slate-400" />
+                  <span>YouTube Channel (In Production)</span>
+                </div>
+              )}
             </div>
           </div>
         </div>
 
         {/* Bottom Bar */}
         <div className="pt-8 mt-8 border-t border-slate-100 dark:border-slate-800/60 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
-          <p>© {new Date().getFullYear()} {personalInfo.name}. All verified projects & academic records authentic.</p>
+          <p>{footerNote}</p>
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-emerald-500" />
-            <span>Data Analyst Portfolio • B.Tech AI & Data Science (KIT)</span>
+            <span>{footerSubtext}</span>
           </div>
         </div>
       </div>

@@ -69,7 +69,11 @@
         }
       ],
       "limitations": "This project provides historical observational portfolio intelligence and retrospective analytics. It does not provide automated trading algorithms, financial advisories, or speculative price forecasting guarantees.",
-      "learnings": "Mastered multi-table context transitions in DAX, optimized Power BI VertiPaq engine storage via integer surrogate keys, and refined cognitive design principles for executive-level financial reporting."
+      "learnings": "Mastered multi-table context transitions in DAX, optimized Power BI VertiPaq engine storage via integer surrogate keys, and refined cognitive design principles for executive-level financial reporting.",
+      "order": 1,
+      "status": "published",
+      "thumbnail": "",
+      "screenshots": []
     },
     {
       "id": "predictive-fleet-maintenance-platform",
@@ -122,7 +126,11 @@
       ],
       "technicalQualification": "The metrics reported in research tests (0.9830 condition accuracy, 2698.67 km remaining distance RMSE) reflect validation splits on controlled synthetic and simulated telemetry data. Commercial physical fleets would require calibration against hardware CAN bus sensors and environmental drift.",
       "limitations": "Evaluated on simulated fleet telemetry streams rather than direct hardware OBD-II/CAN-bus physical telemetry.",
-      "learnings": "Deepened expertise in feature engineering for multi-variable regression, serialization of scikit-learn pipelines with joblib, and structuring clean API boundaries between Python data services and modern React frontends."
+      "learnings": "Deepened expertise in feature engineering for multi-variable regression, serialization of scikit-learn pipelines with joblib, and structuring clean API boundaries between Python data services and modern React frontends.",
+      "order": 2,
+      "status": "published",
+      "thumbnail": "",
+      "screenshots": []
     },
     {
       "id": "mentor-connect",
@@ -177,7 +185,11 @@
       ],
       "currentStatusNote": "Core workflows (authentication, directory search, messaging, profile dashboards) are functional and live on Vercel. Extended experimental modules like automated AI resume parsing and autonomous roadmap generation represent ongoing roadmap enhancements.",
       "limitations": "High-volume media attachments in chat and production multi-region socket scaling are staged for subsequent cloud infrastructure iterations.",
-      "learnings": "Gained hands-on proficiency in asynchronous state synchronization, stateful WebSocket connection recovery, and cross-origin security in decoupled client-server environments."
+      "learnings": "Gained hands-on proficiency in asynchronous state synchronization, stateful WebSocket connection recovery, and cross-origin security in decoupled client-server environments.",
+      "order": 3,
+      "status": "published",
+      "thumbnail": "",
+      "screenshots": []
     },
     {
       "id": "python-code-visualizer",
@@ -228,7 +240,11 @@
         "Syntax Scope: Supports core Python statements, variable assignments, arithmetic, conditional branching, loops (for/while), and fundamental functions"
       ],
       "limitations": "Engine is tailored for educational algorithms and standard procedural/OOP syntax. It intentionally restricts arbitrary file I/O, heavy external libraries, asynchronous coroutines, and non-deterministic concurrency for sandbox safety.",
-      "learnings": "Deepened practical comprehension of Python's execution model, sys.settrace hooks, frame introspection, and designing intuitive pedagogical UI components."
+      "learnings": "Deepened practical comprehension of Python's execution model, sys.settrace hooks, frame introspection, and designing intuitive pedagogical UI components.",
+      "order": 4,
+      "status": "published",
+      "thumbnail": "",
+      "screenshots": []
     }
   ],
   "skills": [
@@ -464,7 +480,8 @@
       "revealAsset": "/assets/journey/12th-result.jpg",
       "revealLabel": "Class 12 Official Marksheet",
       "privacyMasking": "Official registration number and birth date protected for public viewing.",
-      "summary": "Solid foundational achievement in mathematics and computer sciences, fueling the transition into Artificial Intelligence and computational studies."
+      "summary": "Solid foundational achievement in mathematics and computer sciences, fueling the transition into Artificial Intelligence and computational studies.",
+      "order": 1
     },
     {
       "id": "college",
@@ -484,7 +501,8 @@
       "revealAsset": "/assets/journey/college-result.jpg",
       "revealLabel": "Provisional Semester Academic Record",
       "privacyMasking": "Student registration number masked in preview for personal privacy.",
-      "summary": "Undergraduate degree shaping rigorous analytical thinking, predictive modeling capabilities, and practical full-stack deployment skills."
+      "summary": "Undergraduate degree shaping rigorous analytical thinking, predictive modeling capabilities, and practical full-stack deployment skills.",
+      "order": 2
     },
     {
       "id": "internship",
@@ -504,7 +522,8 @@
       "revealAsset": "/assets/profile/Personal-portrait-cutout.png",
       "revealLabel": "Status: Yet to accomplish",
       "statusPhrase": "Yet to accomplish",
-      "summary": "An honest, forward-looking milestone. Equipped with analytical rigor, portfolio evidence, and looking forward to driving genuine business impact."
+      "summary": "An honest, forward-looking milestone. Equipped with analytical rigor, portfolio evidence, and looking forward to driving genuine business impact.",
+      "order": 3
     }
   ],
   "personalInfo": {
@@ -533,26 +552,300 @@
   },
   "certifications": [
     {
+      "id": "cert-python-foundation",
       "title": "Python Foundation",
       "issuer": "Infosys Springboard",
       "category": "Programming & Foundations",
       "description": "Core Python programming principles, algorithmic logic, object-oriented concepts, and standard data structures.",
-      "status": "Verified Credential"
+      "status": "Verified Credential",
+      "publishStatus": "published",
+      "completionDate": "",
+      "credentialId": "",
+      "verificationUrl": "",
+      "certificateImage": "",
+      "certificateImageAlt": "Python Foundation certificate",
+      "organizationLogo": "",
+      "order": 1
     },
     {
+      "id": "cert-data-mining",
       "title": "Data Mining",
       "issuer": "NPTEL (National Programme on Technology Enhanced Learning)",
       "category": "Data Science & Analytics",
       "description": "Data warehousing concepts, association rule mining, clustering, classification methods, and multidimensional data models.",
-      "status": "Verified Credential"
+      "status": "Verified Credential",
+      "publishStatus": "published",
+      "completionDate": "",
+      "credentialId": "",
+      "verificationUrl": "",
+      "certificateImage": "",
+      "certificateImageAlt": "Data Mining certificate",
+      "organizationLogo": "",
+      "order": 2
     },
     {
+      "id": "cert-ml-masters",
       "title": "ML Masters",
       "issuer": "Altair RapidMiner Academy",
       "category": "Machine Learning & Modeling",
       "description": "Advanced machine learning pipelines, predictive analytics, automated model evaluation, and feature engineering workflows.",
-      "status": "Verified Credential"
+      "status": "Verified Credential",
+      "publishStatus": "published",
+      "completionDate": "",
+      "credentialId": "",
+      "verificationUrl": "",
+      "certificateImage": "",
+      "certificateImageAlt": "ML Masters certificate",
+      "organizationLogo": "",
+      "order": 3
     }
   ],
-  "timelineClosingStatement": "Data has taught me that meaningful progress is not a leap, but an iterative convergence — finding signals through noise, validating hypotheses against reality, and constantly refining the model."
+  "timelineClosingStatement": "Data has taught me that meaningful progress is not a leap, but an iterative convergence — finding signals through noise, validating hypotheses against reality, and constantly refining the model.",
+  "schemaVersion": 2,
+  "siteSettings": {
+    "ownerName": "Kowsekhan K R",
+    "role": "Data Analyst",
+    "brandInitials": "KR",
+    "tagline": "I turn data into intelligence — and intelligence into solutions that matter.",
+    "footerNote": "© 2026 Kowsekhan K R. All verified projects & academic records authentic.",
+    "footerSubtext": "Data Analyst Portfolio • B.Tech AI & Data Science (KIT)",
+    "defaultSeoTitle": "Kowsekhan K R | Data Analyst & Data Science Portfolio",
+    "defaultSeoDescription": "Portfolio of Kowsekhan K R — Data Analyst & AI/DS Engineer specializing in turning complex data into actionable intelligence, exploratory analytics, machine learning, and data-driven systems.",
+    "availability": "Available for Data Analyst & Data Science Opportunities",
+    "socials": {
+      "github": "https://github.com/KOWSEKHAN",
+      "linkedin": "https://www.linkedin.com/in/kowsekhan-k-r-",
+      "youtube": ""
+    },
+    "email": "kowshikkr5@gmail.com"
+  },
+  "homePage": {
+    "badgeText": "Data Analyst & Solutions Developer",
+    "headlinePrefix": "I turn data into",
+    "headlineAccent1": "intelligence",
+    "headlineMiddle": "— and intelligence into",
+    "headlineAccent2": "solutions that matter",
+    "bio": "I use data analytics, AI, and software engineering to uncover actionable insights, solve meaningful problems, and build reliable, practical systems. Grounded in statistical rigor, exploratory analytics, and machine learning, with practical engineering capability to deliver deployable systems.",
+    "anchorTags": [
+      "SQL & Power BI",
+      "Data Modeling & DAX",
+      "Python & ML Workflows"
+    ],
+    "primaryCtaText": "Explore My Projects",
+    "primaryCtaLink": "/projects",
+    "secondaryCtaText": "View Skills & Toolbox",
+    "secondaryCtaLink": "/skills",
+    "portrait": "/assets/profile/Personal-portrait-cutout.png",
+    "portraitAlt": "Kowsekhan K R - Data Analyst",
+    "showHero": true,
+    "strengthsSection": {
+      "badge": "Specialization & Core Architecture",
+      "title": "Prioritized Technical Strengths",
+      "subtitle": "A balanced professional profile giving highest priority to Data Analytics and exploratory insight, supported by intelligent machine learning models and robust software engineering.",
+      "visible": true,
+      "cards": [
+        {
+          "id": "strength-analytics",
+          "title": "Data Analytics",
+          "badge": "Primary",
+          "footerLabel": "Core Portfolio Focus",
+          "themeColor": "cyan",
+          "prominent": true,
+          "description": "Deriving clear business metrics through advanced SQL, Power BI dashboards, dimensional modeling, and exploratory data analysis.",
+          "bullets": [
+            "Complex SQL queries, CTEs & Aggregations",
+            "Power BI, DAX & Star/Galaxy Schemas",
+            "Pandas & NumPy data wrangling"
+          ]
+        },
+        {
+          "id": "strength-ds-ml",
+          "title": "Data Science & ML",
+          "badge": "",
+          "footerLabel": "Predictive Intelligence",
+          "themeColor": "emerald",
+          "prominent": false,
+          "description": "Training statistical and predictive models using scikit-learn, regression algorithms, feature engineering, and cross-validation pipelines.",
+          "bullets": [
+            "Regression & Classification pipelines",
+            "Feature scaling & model evaluation",
+            "Predictive degradation & telemetry models"
+          ]
+        },
+        {
+          "id": "strength-swe",
+          "title": "Software Engineering",
+          "badge": "",
+          "footerLabel": "Applied Execution",
+          "themeColor": "indigo",
+          "prominent": false,
+          "description": "Supporting ability to turn analytical algorithms into real applications via React, Node.js, and Django REST APIs.",
+          "bullets": [
+            "React frontend applications & state",
+            "Django REST & Express backend APIs",
+            "Clean modular architecture & Git"
+          ]
+        },
+        {
+          "id": "strength-db",
+          "title": "Databases & Tooling",
+          "badge": "",
+          "footerLabel": "Data Foundations",
+          "themeColor": "amber",
+          "prominent": false,
+          "description": "Relational schema modeling with MySQL, document persistence with MongoDB, and reproducible Jupyter workflows.",
+          "bullets": [
+            "MySQL schema design & queries",
+            "MongoDB collections & aggregation",
+            "Jupyter, Colab & VS Code setups"
+          ]
+        }
+      ]
+    },
+    "certificationsSection": {
+      "badge": "Verified Credentials",
+      "title": "Verified Certifications",
+      "subtitle": "Accredited credentials and coursework supporting analytical rigor, data mining, and machine learning workflows.",
+      "visible": true
+    },
+    "feedSection": {
+      "badge": "Activity & Updates",
+      "title": "Feed",
+      "subtitle": "Updates on data analytics learning, research insights, technical experiments, ongoing projects, and milestones.",
+      "visible": true
+    },
+    "contactTeaser": {
+      "eyebrow": "Ready to Collaborate",
+      "title": "Looking for a Data Analyst who can translate numbers into actionable impact?",
+      "description": "I am actively seeking roles where rigorous analytical thinking, predictive modelling, and disciplined execution can move the needle.",
+      "primaryButtonText": "Email kowshikkr5@gmail.com",
+      "secondaryButtonText": "Complete Contact Options",
+      "secondaryButtonLink": "/contact",
+      "visible": true
+    },
+    "sectionOrder": [
+      "hero",
+      "strengths",
+      "certifications",
+      "feed",
+      "contactTeaser"
+    ]
+  },
+  "aboutPage": {
+    "badge": "Professional Profile",
+    "title": "Analytical Precision, Practical Solutions",
+    "description": "A look into my academic background, analytical methodology, and motivation for turning complex data into clear operational decisions.",
+    "portrait": "/assets/profile/about-profile.png",
+    "portraitAlt": "Kowsekhan K R - Professional Profile",
+    "roleLabel": "Data Analyst & AI/DS Engineer",
+    "philosophyTitle": "Analytical Philosophy",
+    "philosophyQuote": "\"Data analysis is more than calculating aggregates — it is the discipline of questioning assumptions, verifying data integrity at the grain, and creating visualizations that answer the underlying decision question immediately.\"",
+    "showPortrait": true,
+    "showPhilosophy": true,
+    "sections": [
+      {
+        "id": "about-focus",
+        "title": "My Technical Focus",
+        "icon": "BarChart3",
+        "visible": true,
+        "paragraphs": [
+          "I am an undergraduate in Artificial Intelligence and Data Science at Kalaignar Karunanidhi Institute of Technology (KIT) in Coimbatore, graduating in 2026. My academic journey and project work are centered around one primary passion: transforming structured and unstructured datasets into clear, actionable intelligence.",
+          "While my degree covers the full spectrum of machine learning and modern computing, I have deliberately shaped my portfolio to emphasize Data Analytics first. I believe that before any machine learning algorithm is trained, an organization must truly understand its data through rigorous exploratory analysis, metric definition, and transparent dimensional modeling."
+        ],
+        "cards": []
+      },
+      {
+        "id": "about-ml",
+        "title": "How Analytics Meets Machine Learning",
+        "icon": "Cpu",
+        "visible": true,
+        "paragraphs": [
+          "My background in Data Science and Machine Learning strengthens my analytical capabilities. When analyzing customer retention or vehicular telemetry, I look beyond simple historical averages:"
+        ],
+        "cards": [
+          {
+            "title": "Feature Engineering",
+            "description": "Deriving meaningful interaction variables and temporal ratios rather than relying on raw numbers."
+          },
+          {
+            "title": "Model Validation",
+            "description": "Preventing data leakage and verifying true generalizability using cross-validation and confusion matrices."
+          },
+          {
+            "title": "Dimensional Schemas",
+            "description": "Structuring Star and Galaxy schemas in Power BI and SQL to deliver sub-second report responsiveness."
+          },
+          {
+            "title": "Production Delivery",
+            "description": "Wrapping analytical models in REST APIs and React frontends so stakeholders can use them effortlessly."
+          }
+        ]
+      },
+      {
+        "id": "about-swe",
+        "title": "Software Development as an Enabler",
+        "icon": "Code2",
+        "visible": true,
+        "paragraphs": [
+          "I do not position myself as a pure software architect; rather, software development is my supporting instrument. By knowing Python, React, JavaScript, and backend frameworks like Django REST and Node.js, I can bridge the gap between a standalone Jupyter notebook and an interactive production dashboard.",
+          "Whether building an interactive execution tracer like the Python Code Visualizer or a fleet monitoring UI for predictive tyre analytics, I build tools that make analytical findings directly usable."
+        ],
+        "cards": []
+      }
+    ]
+  },
+  "homeFeed": [],
+  "resumeSettings": {
+    "badge": "Verified Credentials",
+    "title": "Resume & Certifications",
+    "description": "Comprehensive summary of formal education, accredited machine learning and data mining certifications, and core competencies.",
+    "profileHeaderTitle": "Official Profile & Curriculum Vitae",
+    "profileHeaderSubtitle": "Data Analyst Profile • Updated for 2026 Graduating Cohort",
+    "resumeUrl": "/assets/resume.pdf",
+    "downloadFilename": "Kowsekhan_KR_Resume.pdf",
+    "showEducation": true,
+    "showCertifications": true,
+    "showCompetencies": true,
+    "educationRecords": [
+      {
+        "id": "edu-kit-btech",
+        "degree": "B.Tech — Artificial Intelligence and Data Science",
+        "institution": "Kalaignar Karunanidhi Institute of Technology (KIT)",
+        "batch": "2022–2026",
+        "location": "Coimbatore, Tamil Nadu",
+        "verifiedGpa": "8.36 (Semester 8 GPA)",
+        "cgpaNote": "Provisional academic record verifies Semester 8 GPA of 8.36 with strong analytical and core computing coursework.",
+        "visible": true
+      }
+    ]
+  },
+  "contactSettings": {
+    "badge": "Direct Inquiry",
+    "title": "Get in Touch",
+    "description": "Whether you have an opportunity in Data Analytics, a technical question about one of my predictive projects, or an analytical collaboration in mind, I look forward to connecting.",
+    "email": "kowshikkr5@gmail.com",
+    "location": "Coimbatore, Tamil Nadu, India",
+    "timezone": "Indian Standard Time (IST / UTC+5:30)",
+    "github": "https://github.com/KOWSEKHAN",
+    "linkedin": "https://www.linkedin.com/in/kowsekhan-k-r-",
+    "youtube": "",
+    "extraLinks": [],
+    "composerHeading": "Send a Structured Message",
+    "composerDescription": "This form prepares your message and opens your default mail client directly with all fields formatted. No mock forms that silently drop submissions.",
+    "ctaButtonText": "Open in Email Client to Send",
+    "showComposer": true,
+    "showSocials": true,
+    "showLocation": true
+  },
+  "media": [
+    {
+      "id": "media-1796887663562-946",
+      "url": "/assets/uploads/humantest1-1796887663478-968180.jpg",
+      "filename": "humantest1-1796887663478-968180.jpg",
+      "originalName": "humantest1.jpg",
+      "mimeType": "image/jpeg",
+      "size": 38058,
+      "uploadedAt": "2026-12-10T07:27:43.562Z"
+    }
+  ]
 }

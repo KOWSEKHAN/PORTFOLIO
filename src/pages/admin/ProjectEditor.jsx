@@ -6,13 +6,13 @@ import {
   Plus,
   Trash2,
   Upload,
-  ExternalLink,
+  Image as ImageIcon,
   AlertCircle,
   CheckCircle2,
-  Loader2,
-  Eye
+  Loader2
 } from 'lucide-react';
 import { usePortfolio } from '../../context/PortfolioContext';
+import MediaPickerModal from './MediaPickerModal';
 
 export default function ProjectEditor({ project, onSave, onCancel }) {
   const { uploadAsset } = usePortfolio();
@@ -20,6 +20,7 @@ export default function ProjectEditor({ project, onSave, onCancel }) {
 
   const [formData, setFormData] = useState(() => {
     if (project) {
+      const resolvedStatus = project.status || (project.visibility === false ? 'draft' : 'published');
       return {
         id: project.id || '',
         slug: project.slug || '',
@@ -28,6 +29,10 @@ export default function ProjectEditor({ project, onSave, onCancel }) {
         category: project.category || 'Data Analytics',
         featured: project.featured !== false,
         accentColor: project.accentColor || 'from-blue-500 to-cyan-500',
+        thumbnail: project.thumbnail || '',
+        screenshots: Array.isArray(project.screenshots) ? project.screenshots.map(s => ({ ...s })) : [],
+        order: typeof project.order === 'number' ? project.order : 0,
+        status: resolvedStatus,
         tags: Array.isArray(project.tags) ? [...project.tags] : [],
         links: {
           github: (project.links && project.links.github) || '',
@@ -36,7 +41,10 @@ export default function ProjectEditor({ project, onSave, onCancel }) {
         },
         metrics: Array.isArray(project.metrics) ? project.metrics.map(m => ({ ...m })) : [],
         overview: project.overview || '',
+        objectives: project.objectives || '',
         problemStatement: project.problemStatement || '',
+        datasetInfo: project.datasetInfo || '',
+        methodology: project.methodology || '',
         solution: project.solution || '',
         keyVisuals: Array.isArray(project.keyVisuals) ? [...project.keyVisuals] : [],
         systemArchitecture: Array.isArray(project.systemArchitecture) ? [...project.systemArchitecture] : [],
@@ -46,7 +54,8 @@ export default function ProjectEditor({ project, onSave, onCancel }) {
         currentStatusNote: project.currentStatusNote || '',
         limitations: project.limitations || '',
         learnings: project.learnings || '',
-        visibility: project.visibility !== false
+        futureImprovements: project.futureImprovements || '',
+        visibility: resolvedStatus === 'published'
       };
     }
     return {
@@ -57,6 +66,10 @@ export default function ProjectEditor({ project, onSave, onCancel }) {
       category: 'Data Analytics',
       featured: true,
       accentColor: 'from-blue-500 to-cyan-500',
+      thumbnail: '',
+      screenshots: [],
+      order: 0,
+      status: 'published',
       tags: ['SQL', 'Power BI'],
       links: { github: '', live: '', youtube: '' },
       metrics: [
@@ -64,7 +77,10 @@ export default function ProjectEditor({ project, onSave, onCancel }) {
         { label: 'Role', value: 'Data Analyst' }
       ],
       overview: '',
+      objectives: '',
       problemStatement: '',
+      datasetInfo: '',
+      methodology: '',
       solution: '',
       keyVisuals: [],
       systemArchitecture: [],
@@ -74,6 +90,7 @@ export default function ProjectEditor({ project, onSave, onCancel }) {
       currentStatusNote: '',
       limitations: '',
       learnings: '',
+      futureImprovements: '',
       visibility: true
     };
   });
@@ -84,6 +101,7 @@ export default function ProjectEditor({ project, onSave, onCancel }) {
   const [featureInput, setFeatureInput] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [pickerTarget, setPickerTarget] = useState(null); // 'thumbnail' | 'screenshot' | null
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
 
@@ -193,6 +211,53 @@ export default function ProjectEditor({ project, onSave, onCancel }) {
     setFormData({
       ...formData,
       techDetails: formData.techDetails.filter((_, i) => i !== index)
+    });
+  };
+
+  // Thumbnail & Screenshot uploads
+  const handleThumbnailUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    setError('');
+    try {
+      const res = await uploadAsset(file);
+      setFormData((prev) => ({ ...prev, thumbnail: res.url }));
+    } catch (err) {
+      setError(err.message || 'Thumbnail upload failed.');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleScreenshotUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    setError('');
+    try {
+      const res = await uploadAsset(file);
+      setFormData((prev) => ({
+        ...prev,
+        screenshots: [...prev.screenshots, { url: res.url, caption: '', alt: '' }]
+      }));
+    } catch (err) {
+      setError(err.message || 'Screenshot upload failed.');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const updateScreenshot = (index, field, val) => {
+    const updated = [...formData.screenshots];
+    updated[index] = { ...updated[index], [field]: val };
+    setFormData({ ...formData, screenshots: updated });
+  };
+
+  const removeScreenshot = (index) => {
+    setFormData({
+      ...formData,
+      screenshots: formData.screenshots.filter((_, i) => i !== index)
     });
   };
 
@@ -378,26 +443,93 @@ export default function ProjectEditor({ project, onSave, onCancel }) {
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-6 pt-2">
-            <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700 dark:text-slate-300">
-              <input
-                type="checkbox"
-                checked={formData.featured}
-                onChange={(e) => setFormData({ ...formData, featured: e.target.checked })}
-                className="w-4 h-4 rounded text-brand-600 focus:ring-brand-500"
-              />
-              <span>Featured on Homepage</span>
-            </label>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-2">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Publishing Status
+              </label>
+              <select
+                value={formData.status}
+                onChange={(e) => {
+                  const status = e.target.value;
+                  setFormData({
+                    ...formData,
+                    status,
+                    visibility: status === 'published'
+                  });
+                }}
+                className="w-full px-4 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+              >
+                <option value="published">Published (Visible on Site)</option>
+                <option value="draft">Draft (Hidden from Public)</option>
+              </select>
+            </div>
 
-            <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Display Order
+              </label>
               <input
-                type="checkbox"
-                checked={formData.visibility}
-                onChange={(e) => setFormData({ ...formData, visibility: e.target.checked })}
-                className="w-4 h-4 rounded text-brand-600 focus:ring-brand-500"
+                type="number"
+                value={formData.order}
+                onChange={(e) => setFormData({ ...formData, order: Number(e.target.value) || 0 })}
+                className="w-full px-4 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-mono"
               />
-              <span>Publicly Visible</span>
+            </div>
+
+            <div className="flex items-end pb-2">
+              <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={formData.featured}
+                  onChange={(e) => setFormData({ ...formData, featured: e.target.checked })}
+                  className="w-4 h-4 rounded text-brand-600 focus:ring-brand-500"
+                />
+                <span>Featured Badge</span>
+              </label>
+            </div>
+          </div>
+
+          {/* Thumbnail Picker / Upload */}
+          <div className="pt-2 space-y-3">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Project Thumbnail Image (Optional)
             </label>
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer transition-colors">
+                <Upload className="w-3.5 h-3.5" />
+                <span>{uploading ? 'Uploading...' : 'Upload Thumbnail'}</span>
+                <input type="file" accept="image/*" onChange={handleThumbnailUpload} className="hidden" />
+              </label>
+              <button
+                type="button"
+                onClick={() => setPickerTarget('thumbnail')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+              >
+                <ImageIcon className="w-3.5 h-3.5" />
+                <span>Choose from Media Library</span>
+              </button>
+              {formData.thumbnail && (
+                <button
+                  type="button"
+                  onClick={() => setFormData({ ...formData, thumbnail: '' })}
+                  className="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Remove</span>
+                </button>
+              )}
+            </div>
+            {formData.thumbnail && (
+              <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                <img
+                  src={formData.thumbnail}
+                  alt="Project thumbnail preview"
+                  className="w-24 h-16 object-cover rounded-lg border border-slate-200 dark:border-slate-700"
+                />
+                <span className="text-xs font-mono text-slate-500 break-all">{formData.thumbnail}</span>
+              </div>
+            )}
           </div>
         </div>
 
@@ -567,6 +699,19 @@ export default function ProjectEditor({ project, onSave, onCancel }) {
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+              Objectives (Optional)
+            </label>
+            <textarea
+              rows={2}
+              value={formData.objectives}
+              onChange={(e) => setFormData({ ...formData, objectives: e.target.value })}
+              placeholder="Specific analytical or engineering objectives..."
+              className="w-full px-4 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
               Problem Statement
             </label>
             <textarea
@@ -576,6 +721,34 @@ export default function ProjectEditor({ project, onSave, onCancel }) {
               placeholder="The business or operational bottleneck addressed..."
               className="w-full px-4 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
             />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Dataset & Preprocessing (Optional)
+              </label>
+              <textarea
+                rows={3}
+                value={formData.datasetInfo}
+                onChange={(e) => setFormData({ ...formData, datasetInfo: e.target.value })}
+                placeholder="Dataset source, cleaning, transformations..."
+                className="w-full px-4 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Methodology (Optional)
+              </label>
+              <textarea
+                rows={3}
+                value={formData.methodology}
+                onChange={(e) => setFormData({ ...formData, methodology: e.target.value })}
+                placeholder="Statistical, ML, or engineering methodology..."
+                className="w-full px-4 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+              />
+            </div>
           </div>
 
           <div>
@@ -684,6 +857,80 @@ export default function ProjectEditor({ project, onSave, onCancel }) {
               />
             </div>
           </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+              Future Improvements (Optional)
+            </label>
+            <textarea
+              rows={2}
+              value={formData.futureImprovements}
+              onChange={(e) => setFormData({ ...formData, futureImprovements: e.target.value })}
+              placeholder="Planned enhancements or next iterations..."
+              className="w-full px-4 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+            />
+          </div>
+
+          {/* Screenshots Gallery */}
+          <div className="pt-2 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Project Screenshots Gallery (Optional)
+              </label>
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer">
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>{uploading ? 'Uploading...' : 'Upload Screenshot'}</span>
+                  <input type="file" accept="image/*" onChange={handleScreenshotUpload} className="hidden" />
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setPickerTarget('screenshot')}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700"
+                >
+                  <ImageIcon className="w-3.5 h-3.5" />
+                  <span>Pick from Library</span>
+                </button>
+              </div>
+            </div>
+
+            {formData.screenshots.length > 0 && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {formData.screenshots.map((shot, idx) => (
+                  <div
+                    key={idx}
+                    className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2"
+                  >
+                    <div className="relative rounded-lg overflow-hidden bg-slate-100 dark:bg-slate-950 h-36">
+                      <img src={shot.url} alt={shot.alt || `Screenshot ${idx + 1}`} className="w-full h-full object-contain" />
+                      <button
+                        type="button"
+                        onClick={() => removeScreenshot(idx)}
+                        className="absolute top-2 right-2 p-1.5 rounded-lg bg-rose-600 text-white hover:bg-rose-500"
+                        title="Remove screenshot"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                    <input
+                      type="text"
+                      value={shot.caption || ''}
+                      onChange={(e) => updateScreenshot(idx, 'caption', e.target.value)}
+                      placeholder="Caption (optional)"
+                      className="w-full px-3 py-1.5 rounded-lg text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700"
+                    />
+                    <input
+                      type="text"
+                      value={shot.alt || ''}
+                      onChange={(e) => updateScreenshot(idx, 'alt', e.target.value)}
+                      placeholder="Alt text (optional)"
+                      className="w-full px-3 py-1.5 rounded-lg text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700"
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Bottom Save Bar */}
@@ -715,6 +962,22 @@ export default function ProjectEditor({ project, onSave, onCancel }) {
         </div>
 
       </form>
+
+      <MediaPickerModal
+        isOpen={!!pickerTarget}
+        onClose={() => setPickerTarget(null)}
+        onSelect={(url) => {
+          if (pickerTarget === 'thumbnail') {
+            setFormData((prev) => ({ ...prev, thumbnail: url }));
+          } else if (pickerTarget === 'screenshot') {
+            setFormData((prev) => ({
+              ...prev,
+              screenshots: [...prev.screenshots, { url, caption: '', alt: '' }]
+            }));
+          }
+          setPickerTarget(null);
+        }}
+      />
     </div>
   );
 }

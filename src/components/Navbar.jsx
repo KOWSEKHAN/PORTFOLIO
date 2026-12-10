@@ -2,9 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { Menu, X, BarChart3, Database, Sparkles } from 'lucide-react';
 import ThemeToggle from './ThemeToggle';
-import { personalInfo } from '../data/portfolioData';
+import { usePortfolio } from '../context/PortfolioContext';
 
 export default function Navbar() {
+  const { personalInfo, siteSettings } = usePortfolio();
+  const initials = siteSettings?.brandInitials || 'KR';
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
@@ -49,7 +51,7 @@ export default function Navbar() {
             aria-label="Kowsekhan K R - Return to homepage"
           >
             <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-cyan-400 flex items-center justify-center text-white font-bold shadow-md shadow-brand-500/20 group-hover:scale-105 transition-transform">
-              <span className="font-mono text-sm tracking-wider">KR</span>
+              <span className="font-mono text-sm tracking-wider">{initials}</span>
             </div>
             <div>
               <div className="font-bold text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors text-base tracking-tight leading-none">

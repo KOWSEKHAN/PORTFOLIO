@@ -16,6 +16,7 @@ import {
   Share2
 } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext';
+import { extractYouTubeId, getYouTubeEmbedUrl } from '../utils/youtube';
 
 export default function ProjectDetail() {
   const { projects: projectsData } = usePortfolio();
@@ -157,23 +158,56 @@ export default function ProjectDetail() {
       <div className="space-y-12 text-slate-700 dark:text-slate-300 leading-relaxed">
         
         {/* Overview */}
-        <section className="space-y-3">
-          <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
-            Overview & Motivation
-          </h2>
-          <p>{project.overview}</p>
-        </section>
+        {project.overview && (
+          <section className="space-y-3">
+            <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
+              Overview & Motivation
+            </h2>
+            <p>{project.overview}</p>
+          </section>
+        )}
+
+        {/* Objectives (Optional) */}
+        {project.objectives && (
+          <section className="space-y-3">
+            <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
+              Objectives
+            </h2>
+            <p className="whitespace-pre-line">{project.objectives}</p>
+          </section>
+        )}
 
         {/* Problem Statement */}
-        <section className="space-y-3 p-6 rounded-2xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800">
-          <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <AlertTriangle className="w-5 h-5 text-amber-500" />
-            <span>Problem Statement</span>
-          </h2>
-          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300">
-            {project.problemStatement}
-          </p>
-        </section>
+        {project.problemStatement && (
+          <section className="space-y-3 p-6 rounded-2xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800">
+            <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <AlertTriangle className="w-5 h-5 text-amber-500" />
+              <span>Problem Statement</span>
+            </h2>
+            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300">
+              {project.problemStatement}
+            </p>
+          </section>
+        )}
+
+        {/* Dataset & Methodology (Optional) */}
+        {project.datasetInfo && (
+          <section className="space-y-3">
+            <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
+              Dataset & Preprocessing
+            </h2>
+            <p className="whitespace-pre-line">{project.datasetInfo}</p>
+          </section>
+        )}
+
+        {project.methodology && (
+          <section className="space-y-3">
+            <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
+              Methodology
+            </h2>
+            <p className="whitespace-pre-line">{project.methodology}</p>
+          </section>
+        )}
 
         {/* Solution Architecture */}
         <section className="space-y-4">
@@ -326,6 +360,55 @@ export default function ProjectDetail() {
           </div>
         </section>
 
+        {/* Video Walkthrough (if valid YouTube URL) */}
+        {project.links?.youtube && extractYouTubeId(project.links.youtube) && (
+          <section className="space-y-3">
+            <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
+              Video Walkthrough
+            </h2>
+            <div className="aspect-video w-full rounded-2xl overflow-hidden bg-slate-950 border border-slate-200 dark:border-slate-800">
+              <iframe
+                src={getYouTubeEmbedUrl(extractYouTubeId(project.links.youtube))}
+                title={`${project.title} walkthrough`}
+                loading="lazy"
+                referrerPolicy="strict-origin-when-cross-origin"
+                allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+                className="w-full h-full border-0"
+              />
+            </div>
+          </section>
+        )}
+
+        {/* Screenshots Gallery (if provided) */}
+        {Array.isArray(project.screenshots) && project.screenshots.length > 0 && (
+          <section className="space-y-4">
+            <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
+              Evidence & Screenshots
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {project.screenshots.map((shot, idx) => (
+                <figure
+                  key={idx}
+                  className="rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-950"
+                >
+                  <img
+                    src={shot.url}
+                    alt={shot.alt || `${project.title} screenshot ${idx + 1}`}
+                    loading="lazy"
+                    className="w-full h-auto max-h-80 object-contain mx-auto"
+                  />
+                  {shot.caption && (
+                    <figcaption className="px-4 py-2 text-xs text-slate-600 dark:text-slate-400 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800">
+                      {shot.caption}
+                    </figcaption>
+                  )}
+                </figure>
+              ))}
+            </div>
+          </section>
+        )}
+
         {/* Limitations & Real-World Constraints */}
         {project.limitations && (
           <section className="space-y-3">
@@ -334,6 +417,18 @@ export default function ProjectDetail() {
             </h2>
             <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-900/40 p-5 rounded-2xl border border-slate-200 dark:border-slate-800">
               {project.limitations}
+            </p>
+          </section>
+        )}
+
+        {/* Future Improvements (Optional) */}
+        {project.futureImprovements && (
+          <section className="space-y-3">
+            <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
+              Future Improvements
+            </h2>
+            <p className="text-sm sm:text-base text-slate-700 dark:text-slate-300 whitespace-pre-line">
+              {project.futureImprovements}
             </p>
           </section>
         )}

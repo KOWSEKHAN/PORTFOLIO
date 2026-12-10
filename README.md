@@ -9,11 +9,13 @@ Built with **React**, **Vite**, **Tailwind CSS**, and **React Router**, featurin
 ## 🌟 Key Highlights & Architecture
 
 - **Primary Data Analyst Positioning**: Strongest visual emphasis placed on SQL, Power BI, DAX, exploratory data analysis, and dimensional modeling (Star/Galaxy schemas).
-- **Private Admin Content Management System (CMS)**: Discreet admin entry in the footer with server-side bcrypt password authentication, signed HttpOnly JWT cookies, and rate-limiting.
-- **Live Content Management**: Direct web-based CRUD management for Projects, Skills & Toolbox, and Journey milestones with persistent storage in `data/portfolio-db.json`.
+- **Dynamic Home Feed**: Horizontally scrollable activity stream supporting text, multi-image galleries, and validated YouTube embeds in any combination, with an accessible overlay modal.
+- **Canonical Verified Certifications**: Single canonical certification dataset powering both the Home page (`Verified Certifications` directly below `Prioritized Technical Strengths`) and `/resume`, with image lightbox preview and separate verification links.
+- **Full-Site Private Admin CMS (12 Sections)**: Discreet admin entry in the footer with server-side bcrypt password authentication, signed HttpOnly JWT cookies, rate-limiting, and live management for Dashboard, Home Page, Feed, Projects, Skills & Toolbox, Certifications, About, Journey, Resume & Education, Contact, Global Settings, and Media Library.
+- **Shared Media Library**: Upload once, reuse across Feed, Certifications, Projects, Journey, and Pages, with reference tracking and safe deletion of unreferenced uploads only.
 - **Dual Theme Engine**: Persistent Dark and Light modes respecting OS preferences on initial visit, with zero-flash client-side script execution.
 - **Authentic Journey Timeline**: Interactive desktop (horizontal) and mobile (vertical) milestones with document flips and high-resolution modal inspection for Class 12, College (KIT B.Tech AI & DS), and Internship records.
-- **Individual Project Detail Pages**: Dedicated routes (`/projects/:slug`) for every project with overview, problem statement, solution architecture, qualified metrics, limitations, and learnings.
+- **Individual Project Detail Pages**: Dedicated routes (`/projects/:slug`) for every project with overview, problem statement, solution architecture, optional screenshots/objectives/methodology/dataset/future sections, qualified metrics, limitations, and learnings.
 - **100% Content Integrity**: Grounded strictly in verified assets, authentic marks, and supplied links from `assets/links.txt`. No fabricated statistics or false claims.
 
 ---
@@ -40,7 +42,8 @@ portfolio/
 │   │   └── about-profile.jpg        # Original pre-cutout source backup
 │   └── links.txt                    # Authoritative project & profile URLs
 ├── data/
-│   └── portfolio-db.json            # Persistent CMS database
+│   ├── backups/                     # Verified pre-migration database snapshots
+│   └── portfolio-db.json            # Persistent CMS database (schemaVersion: 2)
 ├── public/
 │   └── assets/                      # Single source of truth for runtime web assets
 │       ├── profile/
@@ -52,43 +55,53 @@ portfolio/
 │       │   ├── college-id.jpg
 │       │   ├── college-result.jpg
 │       │   └── intern-id.jpg
-│       └── uploads/                 # CMS-uploaded files
-├── server/                          # Express backend, JWT/bcrypt auth & JSON DB helpers
+│       └── uploads/                 # CMS-uploaded files (Feed, Certs, Projects, Resume)
+├── server/                          # Express 5 backend, JWT/bcrypt auth & JSON DB helpers
 │   ├── app.js
 │   ├── auth.js
 │   ├── db.js
 │   ├── server.js
-│   └── setupAdmin.js
+│   ├── setupAdmin.js
+│   └── validation.js                # YouTube ID extractor, URL & publish status validators
 ├── src/
 │   ├── components/                  # Reusable UI components
 │   │   ├── AdminAuthModal.jsx       # Admin password login modal
 │   │   ├── AnimatedPortrait.jsx     # Cutout portrait reveal component
 │   │   ├── Footer.jsx               # Verified social links & discreet admin trigger
+│   │   ├── HomeFeedSection.jsx      # Horizontal Feed + accessible overlay modal
 │   │   ├── Navbar.jsx               # Responsive navigation with mobile menu
 │   │   ├── PageHeader.jsx           # Standardized heading blocks
-│   │   ├── ProjectCard.jsx          # Media cards with verified action links
-│   │   └── ThemeToggle.jsx          # Dark/Light theme toggle
+│   │   ├── ProjectCard.jsx          # Media cards with optional thumbnails & links
+│   │   ├── ThemeToggle.jsx          # Dark/Light theme toggle
+│   │   └── VerifiedCertificationsSection.jsx # Shared canonical certifications & lightbox
 │   ├── context/
-│   │   └── PortfolioContext.jsx     # Live API state & CMS CRUD helpers
+│   │   └── PortfolioContext.jsx     # Live API state & V2 CMS CRUD/media helpers
 │   ├── data/
 │   │   └── portfolioData.js         # Default fallback & seed configuration
 │   ├── pages/
-│   │   ├── Home.jsx                 # Hero, prioritized capabilities, preview & CTA
+│   │   ├── Home.jsx                 # Hero, strengths, Verified Certifications, Feed & CTA
 │   │   ├── About.jsx                # Background, analytical philosophy & academic facts
 │   │   ├── Projects.jsx             # Filterable project catalogue & search
 │   │   ├── ProjectDetail.jsx        # Individual project deep-dive pages
 │   │   ├── Skills.jsx               # Categorized toolbox with priority hierarchy
 │   │   ├── Journey.jsx              # Milestone timeline with interactive document flips
-│   │   ├── Resume.jsx               # Academic credentials, certifications & CV download
+│   │   ├── Resume.jsx               # Academic credentials, canonical certifications & CV
 │   │   ├── Contact.jsx              # Verified links & client-side mail composer
 │   │   ├── NotFound.jsx             # Custom data-themed 404 page
-│   │   └── admin/                   # Protected CMS dashboard & editors
+│   │   └── admin/                   # Protected 12-section CMS dashboard & editors
 │   │       ├── AdminDashboard.jsx
+│   │       ├── CertificationManagement.jsx
+│   │       ├── FeedManagement.jsx
 │   │       ├── JourneyManagement.jsx
+│   │       ├── MediaLibrary.jsx
+│   │       ├── MediaPickerModal.jsx
+│   │       ├── PageContentManagement.jsx
 │   │       ├── ProjectEditor.jsx
 │   │       ├── ProjectManagement.jsx
 │   │       └── SkillsManagement.jsx
-│   ├── App.jsx                      # Route definitions & layout wrapper
+│   ├── utils/
+│   │   └── youtube.js               # Safe YouTube ID & nocookie embed helpers
+│   ├── App.jsx                      # Route definitions, SEO metadata sync & layout wrapper
 │   ├── index.css                    # Tailwind directives & CSS custom properties
 │   └── main.jsx                     # Application bootstrap
 ├── index.html                       # HTML shell with theme flash prevention script
@@ -207,28 +220,21 @@ npm run setup-admin [your-new-password]
 ```
 Or run `npm run setup-admin` without arguments to enter it interactively. This command computes a 10-round bcrypt hash, generates a secure 32-byte session secret, and saves them into `.env`.
 
-### 3. CMS Capabilities
-- **Projects Management**:
-  - Add new projects with the `+ Add New Project` button.
-  - Edit existing projects: titles, categories, slugs, descriptions, external links (GitHub, Live demo, YouTube), technology tags, metrics, and deep-dive detail sections.
-  - Delete projects with confirmation.
-  - Toggle public visibility or featured status.
-- **Skills & Toolbox Management**:
-  - Add or edit categories (Data Analytics, Data Science & ML, etc.).
-  - Add new skills with proficiency levels (Core, Advanced, Proficient, Working Knowledge) and detailed notes.
-  - Toggle individual skill visibility or remove skills.
-- **Journey Timeline Management**:
-  - Edit milestones (Class 12, College, Internship).
-  - Add new academic or career milestones.
-  - Reorder milestones (earlier / later).
-  - Upload ID badges and official result marksheets directly through the interface.
-  - Manage status phrase (e.g. *"Yet to accomplish"*).
+### 3. CMS Capabilities (12 Sections)
+- **Dashboard**: Live counts of published/draft Feed entries, Certifications, Projects, Skill Categories, Journey Milestones, and Media Assets with quick section links.
+- **Home Page**: Manage Hero badge, headline, subheadline, portrait image, primary/secondary CTAs, Prioritized Technical Strengths, section headings, visibility toggles, and safe section ordering.
+- **Feed Management**: Publish updates with any combination of text, multi-image galleries (upload or reuse from Media Library), and validated YouTube URLs (`watch`, `youtu.be`, `shorts`, `embed`), with Draft/Published status, reordering, and live modal preview.
+- **Projects Management**: Full CRUD with thumbnails, screenshot galleries, Draft/Published status, display order, external links, tags, metrics, and optional deep-dive detail fields (`objectives`, `datasetInfo`, `methodology`, `futureImprovements`).
+- **Skills & Toolbox Management**: Add/edit/reorder categories and skills with proficiency levels, notes, and visibility toggles.
+- **Certifications (Canonical)**: Create, edit, reorder, publish/draft, upload certificate images, and attach official verification URLs. Changes automatically sync to both Home (`Verified Certifications`) and `/resume`.
+- **About Page, Journey, Resume & Education, Contact Page, Global Settings**: Manage page narratives, education records, resume PDF upload/link, direct contact links, navbar brand/CTA, footer text, and default SEO metadata.
+- **Media Library**: Browse `/assets/uploads/`, `/assets/profile/`, and `/assets/journey/`, upload new assets, see live `usedBy` references, and safely delete only unreferenced uploads (HTTP `409` protection when still in use).
 
-### 4. Security Highlights
-- **Server-Side Authentication**: Uses `bcryptjs` password hashing and signed JWT tokens stored in `HttpOnly`, `SameSite=Strict` cookies.
-- **Rate-Limiting**: IP-based brute force protection (max 5 failed attempts per 15-minute window).
-- **Route & API Protection**: Every administrative write endpoint requires a verified session cookie.
-- **Persistent Storage**: Changes are stored in `data/portfolio-db.json` via atomic writes and reflect immediately on the public website.
+### 4. Security, Backup & Deployment
+- **Server-Side Authentication**: Uses `bcryptjs` password hashing and signed JWT tokens stored in `HttpOnly`, `SameSite=Strict` cookies (`Secure` enabled in production).
+- **Input & Upload Validation**: Server-side YouTube ID extraction (rejects raw `<iframe>` HTML or arbitrary scripts), URL scheme validation, strict MIME + extension allowlist (`JPEG`, `PNG`, `WEBP`, `SVG`, `GIF`, `PDF`, 5 MB max), and `requireAdminAuth` on all `/api/admin/*` endpoints.
+- **Persistent Storage & Backups**: Changes are written atomically to `data/portfolio-db.json` (with `schemaVersion: 2`). Always back up `data/portfolio-db.json` and `public/assets/uploads/` before upgrades (pre-V2 snapshot preserved in `data/backups/`). To restore, stop the server and copy the backup JSON back to `data/portfolio-db.json`.
+- **Deployment Note**: Because content and uploaded files live on the filesystem (`data/portfolio-db.json` and `public/assets/uploads/`), deploy on a Node host with **persistent disk storage** (e.g., Render Persistent Disk, Railway Volume, or a VPS) rather than an ephemeral serverless filesystem.
 
 ---
 
@@ -238,7 +244,7 @@ To run the full-stack portfolio (frontend + backend CMS API) in production:
 npm run build
 npm start
 ```
-By default, the server runs on port `5173` (or the port specified by the `PORT` environment variable).
+By default, the Express 5 server runs on port `5173` (or `PORT` in `.env`) and serves `dist/`, `/assets/uploads/`, and all `/api/*` routes.
 
 ---
 

@@ -3,7 +3,7 @@ import { Routes, Route, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import AdminAuthModal from './components/AdminAuthModal';
-import { PortfolioProvider } from './context/PortfolioContext';
+import { PortfolioProvider, usePortfolio } from './context/PortfolioContext';
 
 import Home from './pages/Home';
 import About from './pages/About';
@@ -24,11 +24,28 @@ function ScrollToTop() {
   return null;
 }
 
+function SiteMetadataSync() {
+  const { siteSettings } = usePortfolio();
+  useEffect(() => {
+    if (siteSettings?.defaultSeoTitle) {
+      document.title = siteSettings.defaultSeoTitle;
+    }
+    if (siteSettings?.defaultSeoDescription) {
+      const metaDesc = document.querySelector('meta[name="description"]');
+      if (metaDesc) {
+        metaDesc.setAttribute('content', siteSettings.defaultSeoDescription);
+      }
+    }
+  }, [siteSettings]);
+  return null;
+}
+
 export default function App() {
   return (
     <PortfolioProvider>
       <div className="flex flex-col min-h-screen bg-surface-light dark:bg-surface-dark transition-colors duration-200">
         <ScrollToTop />
+        <SiteMetadataSync />
         <Navbar />
         <main className="flex-grow pt-4">
           <Routes>

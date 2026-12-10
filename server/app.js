@@ -18,7 +18,26 @@ import {
   createJourneyMilestone,
   updateJourneyMilestone,
   deleteJourneyMilestone,
-  updateJourneyMilestones
+  updateJourneyMilestones,
+  getFeed,
+  createFeedItem,
+  updateFeedItem,
+  reorderFeedItems,
+  deleteFeedItem,
+  getCertifications,
+  createCertification,
+  updateCertification,
+  reorderCertifications,
+  deleteCertification,
+  getSection,
+  updateHomePage,
+  updateAboutPage,
+  updateResumeSettings,
+  updateContactSettings,
+  updateSiteSettings,
+  recordUploadedMedia,
+  getMediaLibrary,
+  deleteMediaAsset
 } from './db.js';
 
 import {
@@ -42,6 +61,16 @@ if (!fs.existsSync(UPLOAD_DIR)) {
   fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 }
 
+const ALLOWED_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.svg', '.gif', '.pdf']);
+const ALLOWED_MIMES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/svg+xml',
+  'image/gif',
+  'application/pdf'
+]);
+
 // Multer storage for asset uploads
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
@@ -51,25 +80,18 @@ const storage = multer.diskStorage({
     const ext = path.extname(file.originalname).toLowerCase();
     const cleanBase = path.basename(file.originalname, ext)
       .replace(/[^a-zA-Z0-9_-]/g, '_')
-      .substring(0, 40);
+      .substring(0, 40) || 'asset';
     const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1E6)}`;
     cb(null, `${cleanBase}-${uniqueSuffix}${ext}`);
   }
 });
 
 const fileFilter = (req, file, cb) => {
-  const allowedMime = [
-    'image/jpeg',
-    'image/png',
-    'image/webp',
-    'image/svg+xml',
-    'image/gif',
-    'application/pdf'
-  ];
-  if (allowedMime.includes(file.mimetype)) {
+  const ext = path.extname(file.originalname).toLowerCase();
+  if (ALLOWED_MIMES.has(file.mimetype) && ALLOWED_EXTENSIONS.has(ext)) {
     cb(null, true);
   } else {
-    cb(new Error('Invalid file type. Only JPEG, PNG, WEBP, SVG, and PDF files are allowed.'));
+    cb(new Error('Invalid file type. Only JPEG, PNG, WEBP, SVG, GIF, and PDF files are allowed.'));
   }
 };
 
@@ -80,6 +102,19 @@ const upload = multer({
 });
 
 const app = express();
+app.disable('x-powered-by');
+
+// Security headers (compatible with Vite assets, React routing, and YouTube nocookie embeds)
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  if (process.env.NODE_ENV === 'production' && req.secure) {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
+  next();
+});
 
 // Middleware
 app.use(express.json({ limit: '10mb' }));
@@ -93,12 +128,10 @@ initDb().catch(err => console.error('[App] Database init error:', err));
 // 1. AUTHENTICATION ENDPOINTS
 // ==========================================
 
-// Login
 app.post('/api/admin/login', async (req, res) => {
   const ip = req.ip || req.connection.remoteAddress || 'unknown';
   const { password } = req.body;
 
-  // Rate limiting check
   const rateLimit = checkRateLimit(ip);
   if (!rateLimit.allowed) {
     return res.status(429).json({ error: rateLimit.error });
@@ -116,15 +149,14 @@ app.post('/api/admin/login', async (req, res) => {
 
     if (!verification.valid) {
       const remaining = recordFailedAttempt(ip);
-      const remainingMsg = remaining > 0 
-        ? ` (${remaining} attempt${remaining > 1 ? 's' : ''} remaining)` 
+      const remainingMsg = remaining > 0
+        ? ` (${remaining} attempt${remaining > 1 ? 's' : ''} remaining)`
         : '';
       return res.status(401).json({
         error: `Invalid administrative credentials${remainingMsg}.`
       });
     }
 
-    // Success: clear rate limit and issue token
     clearRateLimit(ip);
     const token = generateSessionToken();
 
@@ -132,7 +164,7 @@ app.post('/api/admin/login', async (req, res) => {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'strict',
-      maxAge: 24 * 60 * 60 * 1000 // 24 hours
+      maxAge: 24 * 60 * 60 * 1000
     });
 
     return res.json({
@@ -145,7 +177,6 @@ app.post('/api/admin/login', async (req, res) => {
   }
 });
 
-// Logout
 app.post('/api/admin/logout', (req, res) => {
   res.clearCookie(COOKIE_NAME, {
     httpOnly: true,
@@ -155,7 +186,6 @@ app.post('/api/admin/logout', (req, res) => {
   return res.json({ success: true, message: 'Logged out successfully.' });
 });
 
-// Check Session
 app.get('/api/admin/me', (req, res) => {
   const token = req.cookies && req.cookies[COOKIE_NAME];
   if (!token || !verifySessionToken(token)) {
@@ -165,40 +195,64 @@ app.get('/api/admin/me', (req, res) => {
 });
 
 // ==========================================
-// 2. PUBLIC DATA ENDPOINTS
+// 2. PUBLIC DATA ENDPOINTS (PUBLISHED/VISIBLE ONLY)
 // ==========================================
 
 app.get('/api/projects', (req, res) => {
-  const projects = getProjects(true);
-  res.json(projects);
+  res.json(getProjects(true));
 });
 
 app.get('/api/projects/:slug', (req, res) => {
   const project = getProjectBySlug(req.params.slug);
-  if (!project || project.visibility === false) {
+  if (!project || project.visibility === false || project.status === 'draft') {
     return res.status(404).json({ error: 'Project not found' });
   }
   res.json(project);
 });
 
 app.get('/api/skills', (req, res) => {
-  const skills = getSkills();
-  res.json(skills);
+  res.json(getSkills());
 });
 
 app.get('/api/journey', (req, res) => {
-  const journey = getJourney().filter(m => m.visibility !== false);
-  res.json(journey);
+  res.json(getJourney(true));
+});
+
+app.get('/api/feed', (req, res) => {
+  res.json(getFeed(true));
+});
+
+app.get('/api/certifications', (req, res) => {
+  res.json(getCertifications(true));
+});
+
+app.get('/api/home', (req, res) => {
+  res.json(getSection('homePage') || {});
+});
+
+app.get('/api/about', (req, res) => {
+  res.json(getSection('aboutPage') || {});
+});
+
+app.get('/api/resume', (req, res) => {
+  res.json(getSection('resumeSettings') || {});
+});
+
+app.get('/api/contact', (req, res) => {
+  res.json(getSection('contactSettings') || {});
+});
+
+app.get('/api/site-settings', (req, res) => {
+  res.json(getSection('siteSettings') || {});
 });
 
 // ==========================================
 // 3. PROTECTED ADMIN CMS ENDPOINTS
 // ==========================================
 
-// Projects Management
+// --- Projects Management ---
 app.get('/api/admin/projects', requireAdminAuth, (req, res) => {
-  const projects = getProjects(false);
-  res.json(projects);
+  res.json(getProjects(false));
 });
 
 app.post('/api/admin/projects', requireAdminAuth, (req, res) => {
@@ -210,9 +264,7 @@ app.post('/api/admin/projects', requireAdminAuth, (req, res) => {
     if (!category || !category.trim()) {
       return res.status(400).json({ error: 'Project category is required.' });
     }
-
-    const created = createProject(req.body);
-    res.status(201).json(created);
+    res.status(201).json(createProject(req.body));
   } catch (err) {
     res.status(400).json({ error: err.message });
   }
@@ -220,8 +272,7 @@ app.post('/api/admin/projects', requireAdminAuth, (req, res) => {
 
 app.put('/api/admin/projects/:id', requireAdminAuth, (req, res) => {
   try {
-    const updated = updateProject(req.params.id, req.body);
-    res.json(updated);
+    res.json(updateProject(req.params.id, req.body));
   } catch (err) {
     res.status(400).json({ error: err.message });
   }
@@ -236,10 +287,9 @@ app.delete('/api/admin/projects/:id', requireAdminAuth, (req, res) => {
   }
 });
 
-// Skills Management
+// --- Skills Management ---
 app.get('/api/admin/skills', requireAdminAuth, (req, res) => {
-  const skills = getSkills();
-  res.json(skills);
+  res.json(getSkills());
 });
 
 app.put('/api/admin/skills', requireAdminAuth, (req, res) => {
@@ -247,27 +297,24 @@ app.put('/api/admin/skills', requireAdminAuth, (req, res) => {
     if (!Array.isArray(req.body)) {
       return res.status(400).json({ error: 'Skills payload must be an array of categories.' });
     }
-    const updated = updateSkillsCategories(req.body);
-    res.json(updated);
+    res.json(updateSkillsCategories(req.body));
   } catch (err) {
     res.status(400).json({ error: err.message });
   }
 });
 
-// Journey Management
+// --- Journey Management ---
 app.get('/api/admin/journey', requireAdminAuth, (req, res) => {
-  const journey = getJourney();
-  res.json(journey);
+  res.json(getJourney(false));
 });
 
 app.post('/api/admin/journey', requireAdminAuth, (req, res) => {
   try {
-    const { title, institution, period } = req.body;
+    const { title } = req.body;
     if (!title || !title.trim()) {
       return res.status(400).json({ error: 'Milestone title is required.' });
     }
-    const created = createJourneyMilestone(req.body);
-    res.status(201).json(created);
+    res.status(201).json(createJourneyMilestone(req.body));
   } catch (err) {
     res.status(400).json({ error: err.message });
   }
@@ -275,8 +322,7 @@ app.post('/api/admin/journey', requireAdminAuth, (req, res) => {
 
 app.put('/api/admin/journey/:id', requireAdminAuth, (req, res) => {
   try {
-    const updated = updateJourneyMilestone(req.params.id, req.body);
-    res.json(updated);
+    res.json(updateJourneyMilestone(req.params.id, req.body));
   } catch (err) {
     res.status(400).json({ error: err.message });
   }
@@ -287,8 +333,7 @@ app.put('/api/admin/journey', requireAdminAuth, (req, res) => {
     if (!Array.isArray(req.body)) {
       return res.status(400).json({ error: 'Journey payload must be an array of milestones.' });
     }
-    const updated = updateJourneyMilestones(req.body);
-    res.json(updated);
+    res.json(updateJourneyMilestones(req.body));
   } catch (err) {
     res.status(400).json({ error: err.message });
   }
@@ -303,22 +348,187 @@ app.delete('/api/admin/journey/:id', requireAdminAuth, (req, res) => {
   }
 });
 
-// Asset Upload Endpoint
-app.post('/api/admin/upload', requireAdminAuth, upload.single('file'), (req, res) => {
-  if (!req.file) {
-    return res.status(400).json({ error: 'No file provided or invalid file format.' });
-  }
+// --- Home Feed Management ---
+app.get('/api/admin/feed', requireAdminAuth, (req, res) => {
+  res.json(getFeed(false));
+});
 
-  // Web-accessible path served from public/
-  const relativePath = `/assets/uploads/${req.file.filename}`;
-  res.json({
-    success: true,
-    url: relativePath,
-    filename: req.file.filename,
-    originalName: req.file.originalname,
-    size: req.file.size
+app.post('/api/admin/feed', requireAdminAuth, (req, res) => {
+  try {
+    res.status(201).json(createFeedItem(req.body));
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.put('/api/admin/feed/reorder', requireAdminAuth, (req, res) => {
+  try {
+    if (!Array.isArray(req.body?.orderedIds)) {
+      return res.status(400).json({ error: 'orderedIds array is required.' });
+    }
+    res.json(reorderFeedItems(req.body.orderedIds));
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.put('/api/admin/feed/:id', requireAdminAuth, (req, res) => {
+  try {
+    res.json(updateFeedItem(req.params.id, req.body));
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.delete('/api/admin/feed/:id', requireAdminAuth, (req, res) => {
+  try {
+    deleteFeedItem(req.params.id);
+    res.json({ success: true, message: 'Feed entry deleted successfully.' });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// --- Certifications Management ---
+app.get('/api/admin/certifications', requireAdminAuth, (req, res) => {
+  res.json(getCertifications(false));
+});
+
+app.post('/api/admin/certifications', requireAdminAuth, (req, res) => {
+  try {
+    res.status(201).json(createCertification(req.body));
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.put('/api/admin/certifications/reorder', requireAdminAuth, (req, res) => {
+  try {
+    if (!Array.isArray(req.body?.orderedIds)) {
+      return res.status(400).json({ error: 'orderedIds array is required.' });
+    }
+    res.json(reorderCertifications(req.body.orderedIds));
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.put('/api/admin/certifications/:id', requireAdminAuth, (req, res) => {
+  try {
+    res.json(updateCertification(req.params.id, req.body));
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.delete('/api/admin/certifications/:id', requireAdminAuth, (req, res) => {
+  try {
+    deleteCertification(req.params.id);
+    res.json({ success: true, message: 'Certification deleted successfully.' });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// --- Page & Global Settings Management ---
+app.get('/api/admin/home', requireAdminAuth, (req, res) => {
+  res.json(getSection('homePage') || {});
+});
+app.put('/api/admin/home', requireAdminAuth, (req, res) => {
+  try {
+    res.json(updateHomePage(req.body || {}));
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.get('/api/admin/about', requireAdminAuth, (req, res) => {
+  res.json(getSection('aboutPage') || {});
+});
+app.put('/api/admin/about', requireAdminAuth, (req, res) => {
+  try {
+    res.json(updateAboutPage(req.body || {}));
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.get('/api/admin/resume', requireAdminAuth, (req, res) => {
+  res.json(getSection('resumeSettings') || {});
+});
+app.put('/api/admin/resume', requireAdminAuth, (req, res) => {
+  try {
+    res.json(updateResumeSettings(req.body || {}));
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.get('/api/admin/contact', requireAdminAuth, (req, res) => {
+  res.json(getSection('contactSettings') || {});
+});
+app.put('/api/admin/contact', requireAdminAuth, (req, res) => {
+  try {
+    res.json(updateContactSettings(req.body || {}));
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.get('/api/admin/site-settings', requireAdminAuth, (req, res) => {
+  res.json(getSection('siteSettings') || {});
+});
+app.put('/api/admin/site-settings', requireAdminAuth, (req, res) => {
+  try {
+    res.json(updateSiteSettings(req.body || {}));
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// --- Media Library & Upload ---
+app.get('/api/admin/media', requireAdminAuth, (req, res) => {
+  res.json(getMediaLibrary());
+});
+
+app.delete('/api/admin/media', requireAdminAuth, (req, res) => {
+  try {
+    const url = req.body?.url || req.query?.url;
+    deleteMediaAsset(url);
+    res.json({ success: true, message: 'Media file deleted successfully.' });
+  } catch (err) {
+    const statusCode = err.message && err.message.startsWith('Cannot delete:') ? 409 : 400;
+    res.status(statusCode).json({ error: err.message });
+  }
+});
+
+app.post('/api/admin/upload', requireAdminAuth, (req, res) => {
+  upload.single('file')(req, res, (err) => {
+    if (err) {
+      return res.status(400).json({ error: err.message || 'Upload failed.' });
+    }
+    if (!req.file) {
+      return res.status(400).json({ error: 'No file provided or invalid file format.' });
+    }
+
+    const relativePath = `/assets/uploads/${req.file.filename}`;
+    const mediaEntry = recordUploadedMedia({
+      url: relativePath,
+      filename: req.file.filename,
+      originalName: req.file.originalname,
+      mimeType: req.file.mimetype,
+      size: req.file.size
+    });
+
+    res.json({
+      success: true,
+      url: relativePath,
+      filename: req.file.filename,
+      originalName: req.file.originalname,
+      size: req.file.size,
+      media: mediaEntry
+    });
   });
 });
 
 export default app;
-
