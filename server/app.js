@@ -4,6 +4,11 @@ import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
+import {
+  getSupabaseClient,
+  isSupabaseConfigured,
+  SUPABASE_BUCKET
+} from './supabase.js';
 
 import {
   initDb,
@@ -65,20 +70,8 @@ const ALLOWED_MIMES = new Set([
   'application/pdf'
 ]);
 
-// Multer storage for asset uploads
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, UPLOAD_DIR);
-  },
-  filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname).toLowerCase();
-    const cleanBase = path.basename(file.originalname, ext)
-      .replace(/[^a-zA-Z0-9_-]/g, '_')
-      .substring(0, 40) || 'asset';
-    const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1E6)}`;
-    cb(null, `${cleanBase}-${uniqueSuffix}${ext}`);
-  }
-});
+// Multer memory storage for direct Supabase Storage or local fallback
+const storage = multer.memoryStorage();
 
 const fileFilter = (req, file, cb) => {
   const ext = path.extname(file.originalname).toLowerCase();
@@ -482,14 +475,18 @@ app.put('/api/admin/site-settings', requireAdminAuth, (req, res) => {
 });
 
 // --- Media Library & Upload ---
-app.get('/api/admin/media', requireAdminAuth, (req, res) => {
-  res.json(getMediaLibrary());
+app.get('/api/admin/media', requireAdminAuth, async (req, res) => {
+  try {
+    res.json(await getMediaLibrary());
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
-app.delete('/api/admin/media', requireAdminAuth, (req, res) => {
+app.delete('/api/admin/media', requireAdminAuth, async (req, res) => {
   try {
     const url = req.body?.url || req.query?.url;
-    deleteMediaAsset(url);
+    await deleteMediaAsset(url);
     res.json({ success: true, message: 'Media file deleted successfully.' });
   } catch (err) {
     const statusCode = err.message && err.message.startsWith('Cannot delete:') ? 409 : 400;
@@ -498,7 +495,7 @@ app.delete('/api/admin/media', requireAdminAuth, (req, res) => {
 });
 
 app.post('/api/admin/upload', requireAdminAuth, (req, res) => {
-  upload.single('file')(req, res, (err) => {
+  upload.single('file')(req, res, async (err) => {
     if (err) {
       return res.status(400).json({ error: err.message || 'Upload failed.' });
     }
@@ -506,10 +503,38 @@ app.post('/api/admin/upload', requireAdminAuth, (req, res) => {
       return res.status(400).json({ error: 'No file provided or invalid file format.' });
     }
 
-    const relativePath = `/assets/uploads/${req.file.filename}`;
+    const ext = path.extname(req.file.originalname).toLowerCase();
+    const cleanBase = path.basename(req.file.originalname, ext)
+      .replace(/[^a-zA-Z0-9_-]/g, '_')
+      .substring(0, 40) || 'asset';
+    const filename = `${cleanBase}-${Date.now()}-${Math.round(Math.random() * 1E6)}${ext}`;
+
+    let publicUrl = '';
+    try {
+      if (isSupabaseConfigured()) {
+        const supabase = getSupabaseClient();
+        const { error: uploadErr } = await supabase.storage
+          .from(SUPABASE_BUCKET)
+          .upload(filename, req.file.buffer, {
+            contentType: req.file.mimetype,
+            upsert: false
+          });
+        if (uploadErr) {
+          return res.status(500).json({ error: `Storage upload failed: ${uploadErr.message}` });
+        }
+        const { data: pub } = supabase.storage.from(SUPABASE_BUCKET).getPublicUrl(filename);
+        publicUrl = pub?.publicUrl || '';
+      } else {
+        fs.writeFileSync(path.join(UPLOAD_DIR, filename), req.file.buffer);
+        publicUrl = `/assets/uploads/${filename}`;
+      }
+    } catch (storageErr) {
+      return res.status(500).json({ error: storageErr.message || 'Upload failed.' });
+    }
+
     const mediaEntry = recordUploadedMedia({
-      url: relativePath,
-      filename: req.file.filename,
+      url: publicUrl,
+      filename,
       originalName: req.file.originalname,
       mimeType: req.file.mimetype,
       size: req.file.size
@@ -517,8 +542,8 @@ app.post('/api/admin/upload', requireAdminAuth, (req, res) => {
 
     res.json({
       success: true,
-      url: relativePath,
-      filename: req.file.filename,
+      url: publicUrl,
+      filename,
       originalName: req.file.originalname,
       size: req.file.size,
       media: mediaEntry

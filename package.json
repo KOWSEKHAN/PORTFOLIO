@@ -8,9 +8,11 @@
     "build": "vite build",
     "preview": "vite preview",
     "start": "node server/server.js",
-    "setup-admin": "node server/setupAdmin.js"
+    "setup-admin": "node server/setupAdmin.js",
+    "migrate:supabase": "node server/migrateToSupabase.js"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "bcryptjs": "^3.0.3",
     "cookie-parser": "^1.4.7",
     "dotenv": "^18.0.10",

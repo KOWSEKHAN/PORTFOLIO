@@ -7,6 +7,12 @@ import {
   normalizePublishStatus,
   sanitizeText
 } from './validation.js';
+import {
+  getSupabaseClient,
+  isSupabaseConfigured,
+  SUPABASE_BUCKET,
+  PORTFOLIO_ROW_ID
+} from './supabase.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -363,8 +369,14 @@ async function getSeedData() {
   }
 }
 
+let supabaseDbCache = null;
+let supabaseWriteQueue = Promise.resolve();
+
 // Read database
 export function readDb() {
+  if (isSupabaseConfigured()) {
+    return supabaseDbCache;
+  }
   if (!fs.existsSync(DB_FILE)) {
     return null;
   }
@@ -377,8 +389,27 @@ export function readDb() {
   }
 }
 
-// Write database atomically
+// Write database atomically (or serialized to Supabase JSONB)
 export function writeDb(data) {
+  if (isSupabaseConfigured()) {
+    supabaseDbCache = data;
+    const supabase = getSupabaseClient();
+    supabaseWriteQueue = supabaseWriteQueue
+      .then(async () => {
+        const { error } = await supabase
+          .from('portfolio_data')
+          .update({ data, updated_at: new Date().toISOString() })
+          .eq('id', PORTFOLIO_ROW_ID);
+        if (error) {
+          console.error('[DB] Supabase write error:', error.message);
+        }
+      })
+      .catch((err) => {
+        console.error('[DB] Supabase write queue error:', err.message);
+      });
+    return true;
+  }
+
   try {
     const tempFile = `${DB_FILE}.tmp`;
     fs.writeFileSync(tempFile, JSON.stringify(data, null, 2), 'utf8');
@@ -390,9 +421,28 @@ export function writeDb(data) {
   }
 }
 
+export function flushDbWrites() {
+  return supabaseWriteQueue;
+}
+
 // Backward-compatible initialization & V2 migration
 export async function initDb() {
-  if (!fs.existsSync(DB_FILE)) {
+  if (isSupabaseConfigured()) {
+    const supabase = getSupabaseClient();
+    const { data: row, error } = await supabase
+      .from('portfolio_data')
+      .select('data')
+      .eq('id', PORTFOLIO_ROW_ID)
+      .maybeSingle();
+
+    if (error) {
+      throw new Error(`[DB] Failed to load portfolio_data from Supabase: ${error.message}`);
+    }
+    if (!row || !row.data) {
+      throw new Error('[DB] Supabase portfolio_data row not found. Run "npm run migrate:supabase" first.');
+    }
+    supabaseDbCache = row.data;
+  } else if (!fs.existsSync(DB_FILE)) {
     console.log('[DB] Initializing portfolio-db.json from verified portfolio data...');
     const seed = await getSeedData();
     writeDb(seed);
@@ -1131,13 +1181,44 @@ function guessMimeFromExt(filename) {
   return 'application/octet-stream';
 }
 
-export function getMediaLibrary() {
+export async function getMediaLibrary() {
   const db = readDb();
   const metadataByUrl = new Map((db?.media || []).map(m => [m.url, m]));
   const items = [];
 
+  if (isSupabaseConfigured()) {
+    const supabase = getSupabaseClient();
+    const { data: files, error } = await supabase.storage
+      .from(SUPABASE_BUCKET)
+      .list('', { limit: 500, sortBy: { column: 'created_at', order: 'desc' } });
+
+    if (!error && Array.isArray(files)) {
+      for (const file of files) {
+        if (!file.name || file.name === '.emptyFolderPlaceholder') continue;
+        const { data: pub } = supabase.storage.from(SUPABASE_BUCKET).getPublicUrl(file.name);
+        const url = pub?.publicUrl || '';
+        if (!url) continue;
+        const meta = metadataByUrl.get(url);
+        const usedBy = findMediaReferences(url);
+
+        items.push({
+          id: meta?.id || `upload-${file.name}`,
+          url,
+          filename: file.name,
+          originalName: meta?.originalName || file.name,
+          mimeType: meta?.mimeType || file.metadata?.mimetype || guessMimeFromExt(file.name),
+          size: meta?.size || file.metadata?.size || 0,
+          uploadedAt: meta?.uploadedAt || file.created_at || new Date().toISOString(),
+          source: 'upload',
+          usedBy,
+          inUse: usedBy.length > 0
+        });
+      }
+    }
+  }
+
   const folders = [
-    { dir: UPLOAD_DIR, prefix: '/assets/uploads', source: 'upload' },
+    ...(isSupabaseConfigured() ? [] : [{ dir: UPLOAD_DIR, prefix: '/assets/uploads', source: 'upload' }]),
     { dir: path.join(ROOT_DIR, 'public', 'assets', 'profile'), prefix: '/assets/profile', source: 'system' },
     { dir: path.join(ROOT_DIR, 'public', 'assets', 'journey'), prefix: '/assets/journey', source: 'system' }
   ];
@@ -1175,18 +1256,17 @@ export function getMediaLibrary() {
   return items;
 }
 
-export function deleteMediaAsset(url) {
+export async function deleteMediaAsset(url) {
   if (!url || typeof url !== 'string') {
     throw new Error('Media URL is required.');
   }
 
-  if (!url.startsWith('/assets/uploads/')) {
-    throw new Error('Core system profile and journey assets cannot be deleted from the Media Library.');
-  }
+  const supabasePrefix = `/storage/v1/object/public/${SUPABASE_BUCKET}/`;
+  const isSupabaseUpload = isSupabaseConfigured() && url.includes(supabasePrefix);
+  const isLocalUpload = url.startsWith('/assets/uploads/');
 
-  const filename = path.basename(url);
-  if (!filename || filename.includes('..') || url !== `/assets/uploads/${filename}`) {
-    throw new Error('Invalid media path.');
+  if (!isSupabaseUpload && !isLocalUpload) {
+    throw new Error('Core system profile and journey assets cannot be deleted from the Media Library.');
   }
 
   const refs = findMediaReferences(url);
@@ -1194,13 +1274,28 @@ export function deleteMediaAsset(url) {
     throw new Error(`Cannot delete: media is currently referenced by ${refs.join(', ')}.`);
   }
 
-  const targetPath = path.resolve(UPLOAD_DIR, filename);
-  if (!targetPath.startsWith(path.resolve(UPLOAD_DIR) + path.sep)) {
-    throw new Error('Invalid file path outside upload directory.');
-  }
-
-  if (fs.existsSync(targetPath)) {
-    fs.unlinkSync(targetPath);
+  if (isSupabaseUpload) {
+    const objectName = decodeURIComponent(url.split(supabasePrefix)[1] || '');
+    if (!objectName || objectName.includes('..') || objectName.includes('/')) {
+      throw new Error('Invalid Supabase storage object path.');
+    }
+    const supabase = getSupabaseClient();
+    const { error } = await supabase.storage.from(SUPABASE_BUCKET).remove([objectName]);
+    if (error) {
+      throw new Error(`Failed to delete from Supabase Storage: ${error.message}`);
+    }
+  } else {
+    const filename = path.basename(url);
+    if (!filename || filename.includes('..') || url !== `/assets/uploads/${filename}`) {
+      throw new Error('Invalid media path.');
+    }
+    const targetPath = path.resolve(UPLOAD_DIR, filename);
+    if (!targetPath.startsWith(path.resolve(UPLOAD_DIR) + path.sep)) {
+      throw new Error('Invalid file path outside upload directory.');
+    }
+    if (fs.existsSync(targetPath)) {
+      fs.unlinkSync(targetPath);
+    }
   }
 
   const db = readDb();
